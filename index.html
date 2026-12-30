@@ -2,11 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>鎌倉大仏さんぽ / Kamakura Great Buddha Walk</title>
 <meta name="description" content="鎌倉の大仏さまになって、鎌倉の街を歩くゲームです。ブラウザですぐに遊べます。 / Become the Great Buddha and stroll through the old town of Kamakura, Japan. Play it in your browser.">
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大仏さんぽ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#1d2422">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yshutaro.github.io/kamakura-daibutsu-web/">
@@ -36,19 +41,27 @@
   small { opacity: .85; line-height: 1.6; } a { color: inherit; } a:hover { color: #f0b95c; } a:focus-visible { outline: 3px solid #f0b95c; }
   #side { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
   #side button { width: 42px; height: 42px; padding: 0; font-size: 1.15rem; opacity: .7; } #side button:hover { opacity: 1; }
+  /* telephones and tablets: a finger never moves, enlarges or marks the page itself */
+  .phone, .phone body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  .phone #cover { touch-action: pan-y; }
+  .phone #side { left: 12px; top: calc(min(22vh, 11vw) + 8px); transform: none; flex-direction: row; }   /* below the counter of the game */
+  .phone #side button { width: 44px; height: 44px; }
+  #turn { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); width: max-content; max-width: 94vw; box-sizing: border-box; display: flex; align-items: center; gap: .8rem; font-size: .92rem; padding: .6rem .6rem .6rem 1rem; border-radius: 10px; background: #101513e0; line-height: 1.5; }
+  #turn button { flex: none; min-height: 44px; } @media (orientation: landscape) { #turn { display: none; } }
+  @media (max-height: 480px) { .phone #cover { gap: .7rem; padding: .8rem; } .phone h1 { font-size: 1.6rem; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="0"></canvas>
 <div id="side" hidden><button id="full"></button><button id="help">?</button></div>
+<div id="turn" hidden><span></span><button></button></div>
 <div id="cover">
   <h1 id="name"></h1>
-  <p id="note" hidden></p>
-  <button id="anyway" hidden></button>
   <div id="bar"><i></i></div>
   <div id="say" role="status"></div>
   <dl id="keys"></dl>
+  <p id="home" hidden></p>
   <button id="back" hidden></button>
   <small id="credit"></small>
 </div>
@@ -57,8 +70,14 @@ const $ = id => document.getElementById(id), canvas = $("game");
 let saved = ""; try { saved = localStorage.getItem("sanpo.lang") || ""; } catch (e) {}
 const ja = (saved || navigator.language || "ja").startsWith("ja"), T = (a, b) => ja ? a : b;
 document.documentElement.lang = T("ja", "en");
+// a telephone or a tablet? An iPad calls itself a Mac, but a Mac has no touch screen
+const agent = navigator.userAgent, apple = /iPhone|iPad|iPod/i.test(agent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(agent)), phone = apple || /Android/i.test(agent), tablet = phone && Math.min(screen.width, screen.height) >= 600;
+const alone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;   // opened from the home screen
+if (phone) document.documentElement.classList.add("phone");
 $("name").textContent = T("鎌倉大仏さんぽ", "Kamakura Great Buddha Walk"); document.title = $("name").textContent;
-for (const [k, v] of T(
+for (const [k, v] of phone ? T(
+  [["左側をドラッグ", "歩く(大きく倒すと走る)"], ["右側をドラッグ", "見回す"], ["右側を2本の指で", "近づく・離れる"], ["右下のボタン", "立つ・座る、大きさを変える"]],
+  [["Drag on the left", "Walk (push far to run)"], ["Drag on the right", "Look around"], ["Two fingers on the right", "Closer / farther"], ["Buttons at lower right", "Stand / sit, change size"]]) : T(
   [["W A S D", "歩く"], ["Shift を押しながら", "走る"], ["マウスをドラッグ", "見回す"], ["スペース", "立つ・座る"], ["Tab", "大きさを変える"]],
   [["W A S D", "Walk"], ["Hold Shift", "Run"], ["Drag the mouse", "Look around"], ["Space", "Stand up / sit down"], ["Tab", "Change size"]])) {
   const a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = k; b.textContent = v; $("keys").append(a, b);
@@ -68,36 +87,49 @@ $("credit").innerHTML = T("地図データ", "Map data") + " © " + link("https:
 $("full").innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>'; $("full").title = T("全画面", "Full screen"); $("full").setAttribute("aria-label", $("full").title);
 $("help").title = T("操作の説明", "How to play"); $("help").setAttribute("aria-label", $("help").title); $("back").textContent = T("ゲームに戻る", "Back to the game");
 
-function fail(text) { $("cover").classList.remove("gone"); $("cover").hidden = false; $("bar").hidden = true; $("say").textContent = text; $("back").hidden = true; }
-const mb = n => (n / 1048576).toFixed(0);
+if (phone && !alone) {
+  $("home").textContent = apple
+    ? T("画面を広く使うには: Safariの共有ボタンから「ホーム画面に追加」を選び、できたアイコンから開きます。遊んだ記録は、Safariとは別になります。", "For a larger picture: choose “Add to Home Screen” from the share button of Safari and open the new icon. It keeps a record of its own, apart from Safari.")
+    : T("ブラウザのメニューの「ホーム画面に追加」を使うと、画面を広く使えます。", "“Add to Home screen” in the menu of the browser gives a larger picture.");
+  $("home").hidden = false;
+}
+function fail(text) { $("cover").style.background = ""; $("cover").classList.remove("gone"); $("cover").hidden = false; $("bar").hidden = true; $("say").textContent = text; $("back").hidden = true; $("home").hidden = true; }
 function start() {
-  $("note").hidden = $("anyway").hidden = true; $("bar").hidden = false; $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%");
-  if (!document.createElement("canvas").getContext("webgl2")) return fail(T("このブラウザでは遊べません(WebGL 2 が必要です)。", "This browser cannot run the game (it needs WebGL 2)."));
-  const s = document.createElement("script"); s.src = "Build/ea1869c9f9dec6331907bb00936060a3.loader.js";
+  $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%"); const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return fail(T("このブラウザでは遊べません(WebGL 2 が必要です)。", "This browser cannot run the game (it needs WebGL 2)."));
+  // telephones: smaller pictures, in the form that their chips read as it is
+  const small = {"dataUrl": "Build/6f99c998d9c233e6456f2791a17e265b.data.unityweb", "frameworkUrl": "Build/14762dc859d0148fff27c305bb3065b1.framework.js.unityweb", "codeUrl": "Build/9127289dd5c9b5b4ad4d723e7dac5d71.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const s = document.createElement("script"); s.src = "Build/6099d7fd17f93855e0ef65a145b5000f.loader.js";
   s.onerror = () => fail(T("読み込めませんでした。通信を確かめて、開き直してください。", "Could not load. Check the connection and reload the page."));
   s.onload = () => createUnityInstance(canvas, {
-    arguments: window.sanpoArguments || [], dataUrl: "Build/9dc36169ea8942d8fd3823371386d692.data.unityweb", frameworkUrl: "Build/14762dc859d0148fff27c305bb3065b1.framework.js.unityweb", codeUrl: "Build/d845b36b6159b60407b9976ba5b7afdb.wasm.unityweb",
+    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/6d36b1277ae3f2593b40eb132c19db77.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/14762dc859d0148fff27c305bb3065b1.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/9127289dd5c9b5b4ad4d723e7dac5d71.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets", companyName: "Daibutsu", productName: "鎌倉大仏さんぽ", productVersion: "1.0",
     cacheControl: () => "immutable",   // every file has its contents in its name: once loaded, the browser keeps it
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), showBanner: (m, t) => { if (t === "error") fail(m); }
   }, p => {
     $("bar").firstElementChild.style.width = p * 100 + "%";
-    $("say").textContent = p < .9 ? T("読み込んでいます… ", "Loading… ") + Math.round(p / .9 * 100) + "%" : T("街をならべています…", "Building the town…");
+    $("say").textContent = p < .9 ? T(`読み込んでいます${size}… `, `Loading${size}… `) + Math.round(p / .9 * 100) + "%" : T("街をならべています…", "Building the town…");
   }).then(u => {
     window.sanpo = u; $("cover").classList.add("gone"); $("side").hidden = false; $("bar").hidden = $("say").hidden = true; $("back").hidden = false; canvas.focus();
-    $("full").onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); canvas.focus(); };   // refused by the browser: stay as it is (an uncaught refusal would open Unity's error box)
+    // iPhone has no full screen for pages: no button there. Refused by the browser, or failed in any other way: stay as it is (an uncaught error would open Unity's error box)
+    const page = document.documentElement; $("full").hidden = alone || !document.fullscreenEnabled || !page.requestFullscreen;
+    $("full").onclick = async () => { try { await (document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen()); } catch (e) {} canvas.focus(); };
+    if (phone) $("turn").hidden = false;
     $("help").onclick = () => { $("cover").classList.remove("gone"); $("cover").style.background = "#1d2422e8"; $("back").focus(); };
     $("back").onclick = () => { $("cover").classList.add("gone"); canvas.focus(); };
   }).catch(e => fail(String(e)));
   document.body.append(s);
 }
-canvas.addEventListener("webglcontextlost", () => fail(T("画面の表示が止まりました。ページを開き直してください。記録は残っています。", "The picture stopped. Please reload the page; your progress is kept.")));
-const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 if (phone) {
-  $("bar").hidden = $("keys").hidden = true; $("note").hidden = $("anyway").hidden = false;
-  $("note").textContent = T("このページは、パソコンのブラウザ向けです。スマートフォンやタブレットでは、読み込みが重く、途中で止まることがあります。", "This page is made for computers. On phones and tablets it is heavy to load and may stop.");
-  $("anyway").textContent = T("それでも開く", "Open anyway"); $("anyway").onclick = start;
-} else start();
+  $("turn").firstChild.textContent = T("横向きにすると、広く見えます。", "Turn it sideways for a wider view."); $("turn").lastChild.textContent = T("閉じる", "Close"); $("turn").lastChild.onclick = () => $("turn").remove();
+  for (const e of ["gesturestart", "gesturechange", "dblclick", "contextmenu"]) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+  document.addEventListener("touchmove", e => { if (!$("cover").contains(e.target)) e.preventDefault(); }, { passive: false });
+}
+// back from another app or a call: the sound was stopped by the telephone
+const wake = () => { const c = window.sanpo?.Module?.WEBAudio?.audioContext; if (c && c.state !== "running" && !document.hidden) c.resume().catch(() => {}); };
+document.addEventListener("visibilitychange", wake); for (const e of ["touchend", "click"]) document.addEventListener(e, wake, true);
+canvas.addEventListener("webglcontextlost", () => { $("back").textContent = T("開き直す", "Reload"); $("back").onclick = () => location.reload(); fail(T("画面の表示が止まりました。ページを開き直してください。記録は残っています。", "The picture stopped. Please reload the page; your progress is kept.")); $("back").hidden = false; });
+start();
 </script>
 </body>
 </html>
