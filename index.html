@@ -44,10 +44,10 @@
   /* telephones and tablets: a finger never moves, enlarges or marks the page itself */
   .phone, .phone body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   .phone #cover { touch-action: pan-y; }
-  .phone #side { left: 12px; top: calc(min(22vh, 11vw) + 8px); transform: none; flex-direction: row; }   /* below the counter of the game */
-  .phone #side button { width: 44px; height: 44px; }
-  #turn { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); width: max-content; max-width: 94vw; box-sizing: border-box; display: flex; align-items: center; gap: .8rem; font-size: .92rem; padding: .6rem .6rem .6rem 1rem; border-radius: 10px; background: #101513e0; line-height: 1.5; }
-  #turn button { flex: none; min-height: 44px; } @media (orientation: landscape) { #turn { display: none; } }
+  .phone #side { left: 12px; top: 96px; transform: none; flex-direction: row; }   /* the game moves it below its counter */
+  .phone #side button { width: 56px; height: 56px; font-size: 1.5rem; opacity: 1; background: #1a2421d6; border-color: #fffaebb0; }
+  #turn { position: fixed; left: 50%; bottom: 270px; transform: translateX(-50%); width: max-content; max-width: 94vw; box-sizing: border-box; display: flex; align-items: center; gap: .8rem; font-size: 1rem; padding: .5rem .5rem .5rem 1rem; border-radius: 10px; background: #101513e0; line-height: 1.5; }
+  #turn button { flex: none; min-height: 56px; } @media (orientation: landscape) { #turn { display: none; } }
   @media (max-height: 480px) { .phone #cover { gap: .7rem; padding: .8rem; } .phone h1 { font-size: 1.6rem; } }
   [hidden] { display: none !important; }
 </style>
@@ -98,11 +98,11 @@ function start() {
   $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%"); const gl = document.createElement("canvas").getContext("webgl2");
   if (!gl) return fail(T("このブラウザでは遊べません(WebGL 2 が必要です)。", "This browser cannot run the game (it needs WebGL 2)."));
   // telephones: smaller pictures, in the form that their chips read as it is
-  const small = {"dataUrl": "Build/6f99c998d9c233e6456f2791a17e265b.data.unityweb", "frameworkUrl": "Build/14762dc859d0148fff27c305bb3065b1.framework.js.unityweb", "codeUrl": "Build/9127289dd5c9b5b4ad4d723e7dac5d71.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
-  const s = document.createElement("script"); s.src = "Build/6099d7fd17f93855e0ef65a145b5000f.loader.js";
+  const small = {"dataUrl": "Build/79a3f02f5ad8433c43a2a11c68a26fc8.data.unityweb", "frameworkUrl": "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", "codeUrl": "Build/6a2cd8c8493763621dcf8b9e45dfb700.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const s = document.createElement("script"); s.src = "Build/2bdb712daefc2804cd90c22c27a45a22.loader.js";
   s.onerror = () => fail(T("読み込めませんでした。通信を確かめて、開き直してください。", "Could not load. Check the connection and reload the page."));
   s.onload = () => createUnityInstance(canvas, {
-    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/6d36b1277ae3f2593b40eb132c19db77.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/14762dc859d0148fff27c305bb3065b1.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/9127289dd5c9b5b4ad4d723e7dac5d71.wasm.unityweb",
+    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/d81c0b05cbb011eb940c1ee44636b3a7.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/6a2cd8c8493763621dcf8b9e45dfb700.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets", companyName: "Daibutsu", productName: "鎌倉大仏さんぽ", productVersion: "1.0",
     cacheControl: () => "immutable",   // every file has its contents in its name: once loaded, the browser keeps it
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), showBanner: (m, t) => { if (t === "error") fail(m); }
@@ -114,14 +114,14 @@ function start() {
     // iPhone has no full screen for pages: no button there. Refused by the browser, or failed in any other way: stay as it is (an uncaught error would open Unity's error box)
     const page = document.documentElement; $("full").hidden = alone || !document.fullscreenEnabled || !page.requestFullscreen;
     $("full").onclick = async () => { try { await (document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen()); } catch (e) {} canvas.focus(); };
-    if (phone) $("turn").hidden = false;
+    if (phone) { $("turn").hidden = false; setTimeout(() => $("turn")?.remove(), 12000); }
     $("help").onclick = () => { $("cover").classList.remove("gone"); $("cover").style.background = "#1d2422e8"; $("back").focus(); };
     $("back").onclick = () => { $("cover").classList.add("gone"); canvas.focus(); };
   }).catch(e => fail(String(e)));
   document.body.append(s);
 }
 if (phone) {
-  $("turn").firstChild.textContent = T("横向きにすると、広く見えます。", "Turn it sideways for a wider view."); $("turn").lastChild.textContent = T("閉じる", "Close"); $("turn").lastChild.onclick = () => $("turn").remove();
+  $("turn").firstChild.textContent = T("横向きにすると、広く見えます。", "Turn it sideways for a wider view."); $("turn").lastChild.textContent = T("閉じる", "Close"); $("turn").lastChild.onclick = () => $("turn")?.remove();
   for (const e of ["gesturestart", "gesturechange", "dblclick", "contextmenu"]) document.addEventListener(e, x => x.preventDefault(), { passive: false });
   document.addEventListener("touchmove", e => { if (!$("cover").contains(e.target)) e.preventDefault(); }, { passive: false });
 }
