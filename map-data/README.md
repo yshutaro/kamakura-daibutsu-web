@@ -18,6 +18,6 @@ This folder is made available under the Open Database License (ODbL) 1.0.
 
 ## 元のデータと変えたところ / Source and changes
 
-- 元のデータの版: OpenStreetMap は2026年12月30日に取得。Overture Maps は版の番号の記録が残っていないため、確かめられません。 / Version: OpenStreetMap was taken on 30 December 2026. The release number of the Overture Maps data was not recorded.
+- 元のデータの版: OpenStreetMap は2026年12月30日に取得。Overture Maps はリリース 2026-12-16.0(2026年12月26日に取得。buildings、transportation、base、places)。 / Version: OpenStreetMap was taken on 30 December 2026. Overture Maps is release 2026-12-16.0, taken on 26 December 2026 (buildings, transportation, base, places).
 - 変えたところ: 高徳院から鶴岡八幡宮、由比ヶ浜までの範囲だけを取り出し、緯度・経度をメートルに直し、建物・道・水辺の形をゲーム用に簡単にし、一部の建物の輪郭を描き直し、店名を除きました。 / Changes: cut to the area between Kotoku-in, Tsurugaoka Hachimangu and Yuigahama; degrees turned into metres; buildings, streets and water made simpler for the game; some outlines drawn again; names of shops removed.
 - `build_city.py` と `rework.py` が読みこむ `landmarks.py` は、名所の3Dモデルを作るプログラムで、地図データを変えるものではないため、入れていません。 / `landmarks.py`, which `build_city.py` and `rework.py` read, only builds the 3D models of famous places and does not change the map data, so it is not included.
