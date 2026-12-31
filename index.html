@@ -93,16 +93,16 @@ if (phone && !alone) {
     : T("ブラウザのメニューの「ホーム画面に追加」を使うと、画面を広く使えます。", "“Add to Home screen” in the menu of the browser gives a larger picture.");
   $("home").hidden = false;
 }
-function fail(text) { $("cover").style.background = ""; $("cover").classList.remove("gone"); $("cover").hidden = false; $("bar").hidden = true; $("say").textContent = text; $("back").hidden = true; $("home").hidden = true; }
+function fail(text) { $("cover").style.background = ""; $("cover").classList.remove("gone"); $("cover").hidden = false; $("bar").hidden = true; $("say").textContent = text; $("say").hidden = false; $("back").hidden = true; $("home").hidden = true; }
 function start() {
   $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%"); const gl = document.createElement("canvas").getContext("webgl2");
   if (!gl) return fail(T("このブラウザでは遊べません(WebGL 2 が必要です)。", "This browser cannot run the game (it needs WebGL 2)."));
   // telephones: smaller pictures, in the form that their chips read as it is
-  const small = {"dataUrl": "Build/79a3f02f5ad8433c43a2a11c68a26fc8.data.unityweb", "frameworkUrl": "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", "codeUrl": "Build/6a2cd8c8493763621dcf8b9e45dfb700.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
-  const s = document.createElement("script"); s.src = "Build/2bdb712daefc2804cd90c22c27a45a22.loader.js";
+  const small = {"dataUrl": "Build/a702332d1d455b6765d3a4d8032f5060.data.unityweb", "frameworkUrl": "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", "codeUrl": "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const s = document.createElement("script"); s.src = "Build/4fd035cd3e32c59b62c244dc9e6fa435.loader.js";
   s.onerror = () => fail(T("読み込めませんでした。通信を確かめて、開き直してください。", "Could not load. Check the connection and reload the page."));
   s.onload = () => createUnityInstance(canvas, {
-    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/d81c0b05cbb011eb940c1ee44636b3a7.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/6a2cd8c8493763621dcf8b9e45dfb700.wasm.unityweb",
+    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/0e0081506818924ae5887f08156dc169.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets", companyName: "Daibutsu", productName: "鎌倉大仏さんぽ", productVersion: "1.0",
     cacheControl: () => "immutable",   // every file has its contents in its name: once loaded, the browser keeps it
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), showBanner: (m, t) => { if (t === "error") fail(m); }
