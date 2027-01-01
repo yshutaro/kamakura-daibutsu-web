@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="first">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -27,8 +27,26 @@
 <style>
   html, body { margin: 0; height: 100%; background: #1d2422; color: #f7f1e3; font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; overflow: hidden; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; background: #1d2422; }
-  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.3rem; padding: 1.5rem; box-sizing: border-box; overflow: auto; text-align: center; background: #1d2422; transition: opacity .5s; }
-  #cover.gone { opacity: 0; pointer-events: none; }
+  #cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.3rem; padding: 1.5rem; box-sizing: border-box; overflow: auto; text-align: center; background: #1d2422; transition: opacity .5s; }
+  #cover.gone { opacity: 0; pointer-events: none; } #cover.off { display: none; }
+  html.first, .first body { background: #f3ead7; }   /* Safari colours its bars like the page (not like anything that is fixed on it) */
+  /* the first page, before anything of the game is loaded: ink on Japanese paper, with a picture of the game */
+  #scene { display: none; }
+  .paper #scene { display: block; position: absolute; z-index: -1; background: url(start-wide.webp) 50% 45% / cover; }
+  #cover.paper { isolation: isolate; background: #f3ead7; color: #2b2723; align-items: flex-start; text-align: left; gap: 1.15rem; padding: max(1.2rem, env(safe-area-inset-top)) 2rem max(1.2rem, env(safe-area-inset-bottom)) max(2rem, 6vw, env(safe-area-inset-left)); }
+  .paper > :not(#scene) { max-width: min(28rem, 40vw); flex-shrink: 0; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
+  .paper h1 { font-size: clamp(1.9rem, 3.7vw, 3.3rem); max-width: 42vw; } .paper h1 span { display: inline-block; }
+  .paper #scene { inset: 0 0 0 42%; max-width: none; -webkit-mask: linear-gradient(90deg, #0000, #000 32%); mask: linear-gradient(90deg, #0000, #000 32%); }
+  .paper #lead { font-size: 1.1rem; line-height: 1.8; }
+  #go, .paper #back { min-height: 60px; padding: .6rem 2rem; border: 0; border-radius: 30px; background: #c23a24; color: #fff8ea; font: 600 1.3rem/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; box-shadow: 0 2px 8px #2b272340; }
+  #go:hover, .paper #back:hover { background: #a52d1a; } #go:focus-visible, .paper #back:focus-visible { outline: 3px solid #2b2723; outline-offset: 3px; }
+  .paper small { opacity: 1; color: #57504a; } .paper a:hover { color: #a52d1a; } .paper a:focus-visible { outline-color: #2b2723; }
+  .paper #bar { background: #2b272326; } .paper #home { font-size: .9rem; color: #57504a; }
+  @media (orientation: portrait) {
+    #cover.paper { justify-content: flex-start; align-items: center; text-align: center; padding: 41vh 1.4rem max(1.2rem, env(safe-area-inset-bottom)); gap: 1rem; }
+    .paper > :not(#scene) { max-width: 30rem; } .paper h1 { font-size: clamp(1.9rem, 8.4vw, 3.4rem); max-width: none; }
+    .paper #scene { inset: 0 0 auto; height: 43vh; max-width: none; background: url(start-tall.webp) 50% 40% / cover; -webkit-mask: linear-gradient(#000 76%, #0000); mask: linear-gradient(#000 76%, #0000); }
+  }
   h1 { margin: 0; font: 600 clamp(1.9rem, 5vw, 3.2rem)/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; text-wrap: balance; }
   p { margin: 0; line-height: 1.7; max-width: 38rem; }
   #bar { width: min(26rem, 80vw); height: 10px; border-radius: 5px; background: #ffffff26; overflow: hidden; }
@@ -48,7 +66,7 @@
   .phone #side button { width: 56px; height: 56px; font-size: 1.5rem; opacity: 1; background: #1a2421d6; border-color: #fffaebb0; }
   #turn { position: fixed; left: 50%; bottom: 270px; transform: translateX(-50%); width: max-content; max-width: 94vw; box-sizing: border-box; display: flex; align-items: center; gap: .8rem; font-size: 1rem; padding: .5rem .5rem .5rem 1rem; border-radius: 10px; background: #101513e0; line-height: 1.5; }
   #turn button { flex: none; min-height: 56px; } @media (orientation: landscape) { #turn { display: none; } }
-  @media (max-height: 480px) { .phone #cover { gap: .7rem; padding: .8rem; } .phone h1 { font-size: 1.6rem; } }
+  @media (max-height: 480px) { .phone #cover { gap: .7rem; padding: .8rem; } .phone h1 { font-size: 1.6rem; } .phone #cover.paper { gap: .6rem; padding: .9rem 1rem .9rem max(1.6rem, env(safe-area-inset-left)); justify-content: safe center; } .phone .paper #lead { font-size: 1rem; line-height: 1.6; } .phone .paper > :not(#scene) { max-width: 49vw; } .phone .paper #scene { left: 51%; } #go { min-height: 54px; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -56,11 +74,14 @@
 <canvas id="game" tabindex="0"></canvas>
 <div id="side" hidden><button id="full"></button><button id="help">?</button></div>
 <div id="turn" hidden><span></span><button></button></div>
-<div id="cover">
+<div id="cover" class="paper">
+  <div id="scene"></div>
   <h1 id="name"></h1>
-  <div id="bar"><i></i></div>
+  <p id="lead"></p>
+  <button id="go" hidden></button>
+  <div id="bar" hidden><i></i></div>
   <div id="say" role="status"></div>
-  <dl id="keys"></dl>
+  <dl id="keys" hidden></dl>
   <p id="home" hidden></p>
   <button id="back" hidden></button>
   <small id="credit"></small>
@@ -74,7 +95,9 @@ document.documentElement.lang = T("ja", "en");
 const agent = navigator.userAgent, apple = /iPhone|iPad|iPod/i.test(agent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(agent)), phone = apple || /Android/i.test(agent), tablet = phone && Math.min(screen.width, screen.height) >= 600;
 const alone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;   // opened from the home screen
 if (phone) document.documentElement.classList.add("phone");
-$("name").textContent = T("鎌倉大仏さんぽ", "Kamakura Great Buddha Walk"); document.title = $("name").textContent;
+document.title = T("鎌倉大仏さんぽ", "Kamakura Great Buddha Walk"); $("name").innerHTML = T("<span>鎌倉大仏</span><span>さんぽ</span>", document.title);
+const say = (id, text) => { $(id).replaceChildren(); text.split("|").forEach((x, i) => { if (i) $(id).append(document.createElement("wbr")); if (x[0] === "「") { const s = document.createElement("span"); s.style.whiteSpace = "nowrap"; s.textContent = x; x = s; } $(id).append(x); }); };   // "|" : a line may end here
+say("lead", T("大仏さまになって、鎌倉の街を|歩くゲームです。12か所の|名所をめぐり、隠れた|鎌倉の名物を|探します。", "Become the Great Buddha and stroll through the old town of Kamakura, Japan. Visit 12 famous places and look for hidden local specialities."));
 for (const [k, v] of phone ? T(
   [["左側をドラッグ", "歩く(大きく倒すと走る)"], ["右側をドラッグ", "見回す"], ["右側を2本の指で", "近づく・離れる"], ["右下のボタン", "立つ・座る、大きさを変える"]],
   [["Drag on the left", "Walk (push far to run)"], ["Drag on the right", "Look around"], ["Two fingers on the right", "Closer / farther"], ["Buttons at lower right", "Stand / sit, change size"]]) : T(
@@ -85,40 +108,69 @@ for (const [k, v] of phone ? T(
 const link = (to, text) => `<a href="${to}" target="_blank" rel="noopener">${text}</a>`;
 $("credit").innerHTML = T("地図データ", "Map data") + " © " + link("https://www.openstreetmap.org/copyright", "OpenStreetMap contributors") + ", " + link("https://overturemaps.org/", "Overture Maps Foundation") + " (" + link("https://opendatacommons.org/licenses/odbl/1-0/", "ODbL") + ")<br>" + link("credits.html", T("出典とライセンス", "Sources and licences"));
 $("full").innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>'; $("full").title = T("全画面", "Full screen"); $("full").setAttribute("aria-label", $("full").title);
-$("help").title = T("操作の説明", "How to play"); $("help").setAttribute("aria-label", $("help").title); $("back").textContent = T("ゲームに戻る", "Back to the game");
+$("help").title = T("操作の説明", "How to play"); $("help").setAttribute("aria-label", $("help").title); 
 
 if (phone && !alone) {
-  $("home").textContent = apple
-    ? T("画面を広く使うには: Safariの共有ボタンから「ホーム画面に追加」を選び、できたアイコンから開きます。遊んだ記録は、Safariとは別になります。", "For a larger picture: choose “Add to Home Screen” from the share button of Safari and open the new icon. It keeps a record of its own, apart from Safari.")
-    : T("ブラウザのメニューの「ホーム画面に追加」を使うと、画面を広く使えます。", "“Add to Home screen” in the menu of the browser gives a larger picture.");
+  say("home", apple
+    ? T("画面を|広く|使うには: |Safariの|共有ボタンから|「ホーム画面に追加」を|選び、できた|アイコンから|開きます。遊んだ|記録は、Safariとは|別になります。", "For a larger picture: choose “Add to Home Screen” from the share button of Safari and open the new icon. It keeps a record of its own, apart from Safari.")
+    : T("ブラウザの|メニューの|「ホーム画面に追加」を|使うと、画面を|広く使えます。", "“Add to Home screen” in the menu of the browser gives a larger picture."));
   $("home").hidden = false;
 }
-function fail(text) { $("cover").style.background = ""; $("cover").classList.remove("gone"); $("cover").hidden = false; $("bar").hidden = true; $("say").textContent = text; $("say").hidden = false; $("back").hidden = true; $("home").hidden = true; }
-function start() {
-  $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%"); const gl = document.createElement("canvas").getContext("webgl2");
-  if (!gl) return fail(T("このブラウザでは遊べません(WebGL 2 が必要です)。", "This browser cannot run the game (it needs WebGL 2)."));
-  // telephones: smaller pictures, in the form that their chips read as it is
-  const small = {"dataUrl": "Build/a702332d1d455b6765d3a4d8032f5060.data.unityweb", "frameworkUrl": "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", "codeUrl": "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb", "mb": 57}, light = phone && small && gl.getExtension("WEBGL_compressed_texture_astc"), size = light ? T(`(約${small.mb}MB)`, ` (about ${small.mb} MB)`) : ""; gl.getExtension("WEBGL_lose_context")?.loseContext();
-  const s = document.createElement("script"); s.src = "Build/4fd035cd3e32c59b62c244dc9e6fa435.loader.js";
-  s.onerror = () => fail(T("読み込めませんでした。通信を確かめて、開き直してください。", "Could not load. Check the connection and reload the page."));
-  s.onload = () => createUnityInstance(canvas, {
-    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: light ? small.dataUrl : "Build/0e0081506818924ae5887f08156dc169.data.unityweb", frameworkUrl: light ? small.frameworkUrl : "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", codeUrl: light ? small.codeUrl : "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb",
+// the files of the game have their contents in their names, so an old and a new version never mix. Telephones: smaller pictures, in the form that their chips read as it is
+const pc = { dataUrl: "Build/0e0081506818924ae5887f08156dc169.data.unityweb", frameworkUrl: "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", codeUrl: "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb", mb: 62 }, small = {"dataUrl": "Build/a702332d1d455b6765d3a4d8032f5060.data.unityweb", "frameworkUrl": "Build/9b3c9e2cfdf53f690390c3df7a056c28.framework.js.unityweb", "codeUrl": "Build/600934cbb74f62b511537f34a0918ac1.wasm.unityweb", "mb": 57}, full = f => new URL(f, location.href).href;
+const gl = document.createElement("canvas").getContext("webgl2"), files = phone && small && gl?.getExtension("WEBGL_compressed_texture_astc") ? small : pc; gl?.getExtension("WEBGL_lose_context")?.loseContext();
+const note = { set: v => { try { v ? sessionStorage.setItem("sanpo.go", "1") : sessionStorage.removeItem("sanpo.go"); } catch (e) {} }, get: () => { try { return sessionStorage.getItem("sanpo.go"); } catch (e) {} } };
+let state = "", stop = new AbortController(), quiet = 0;   // state: "", "load", "play" or "fail"
+function again(text) { $("back").textContent = text; $("back").onclick = () => { note.set(true); location.reload(); }; $("back").hidden = false; }   // he has pressed the button once: after the reload it goes on by itself
+function fail(text, button = T("もう一度読み込む", "Try again")) {
+  if (state === "fail") return; state = "fail"; stop.abort(); clearInterval(quiet);
+  $("cover").style.background = ""; $("cover").className = "paper"; $("cover").hidden = false; document.documentElement.classList.add("first"); for (const e of ["go", "bar", "home", "keys", "lead"]) $(e).hidden = true; say("say", text); $("say").hidden = false;
+  if (button) { again(button); if (!phone) $("back").focus(); } else $("back").hidden = true;
+}
+const lost = () => fail(T("読み込めませんでした。通信を|確かめて、もう一度|お試しください。遊んだ|記録は|残っています。", "Could not load the game. Please check the connection and try again; your progress is kept."));
+/** What the browser still keeps of an older version of this page is never used again: give the room back. Only files of this game; the record of the player is kept somewhere else. */
+async function tidy() {
+  const keep = new Set([pc, small || pc].flatMap(f => [f.dataUrl, f.frameworkUrl, f.codeUrl]).map(full)), own = full("Build/");
+  for (const name of await caches.keys()) { if (!name.startsWith("UnityCache")) continue; const c = await caches.open(name); for (const r of await c.keys()) if (r.url.startsWith(own) && !keep.has(r.url)) await c.delete(r); }
+}
+async function start() {
+  state = "load"; note.set(false); for (const e of ["go", "home", "lead"]) $(e).hidden = true; $("bar").hidden = $("keys").hidden = false; $("say").textContent = T("読み込んでいます… 0%", "Loading… 0%");
+  try { await tidy(); } catch (e) {}
+  // Unity itself tells nobody that a file did not arrive, and would wait for ever
+  const get = window.fetch, tell = console.error, own = full("Build/");
+  window.fetch = async (u, o) => { if (!full(u.url || u).startsWith(own)) return get(u, o); const r = await get(u, { ...o, signal: stop.signal }); if (!r.ok && r.status !== 304) { lost(); throw new Error("status " + r.status); } return r; };
+  console.error = (...a) => { tell.apply(console, a); if (state === "load" && String(a[0]).startsWith("Failed to download file")) lost(); };
+  let last = 0, since = Date.now(); quiet = setInterval(() => { if (last < .9 && Date.now() - since > 40000 && $("back").hidden) { say("say", T("通信が|止まっているようです。このまま|待つか、もう一度|お試しください。", "The connection seems to have stopped. Please wait, or try again.")); again(T("もう一度読み込む", "Try again")); } }, 1000);
+  const s = document.createElement("script"); s.src = "Build/4fd035cd3e32c59b62c244dc9e6fa435.loader.js"; s.onerror = lost;
+  s.onload = () => state === "load" && createUnityInstance(canvas, {
+    arguments: [...(phone ? ["-phone"] : []), ...(tablet ? ["-tablet"] : []), ...(window.sanpoArguments || [])], dataUrl: files.dataUrl, frameworkUrl: files.frameworkUrl, codeUrl: files.codeUrl,
     streamingAssetsUrl: "StreamingAssets", companyName: "Daibutsu", productName: "鎌倉大仏さんぽ", productVersion: "1.0",
-    cacheControl: () => "immutable",   // every file has its contents in its name: once loaded, the browser keeps it
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), showBanner: (m, t) => { if (t === "error") fail(m); }
+    cacheControl: () => "immutable",   // once loaded, the browser keeps it and asks no more
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), showBanner: (m, t) => { if (t === "error") fail(m, T("開き直す", "Reload")); }
   }, p => {
+    if (state !== "load" || p === last) return; last = p; since = Date.now(); $("back").hidden = true;
     $("bar").firstElementChild.style.width = p * 100 + "%";
-    $("say").textContent = p < .9 ? T(`読み込んでいます${size}… `, `Loading${size}… `) + Math.round(p / .9 * 100) + "%" : T("街をならべています…", "Building the town…");
+    $("say").textContent = p < .9 ? T("読み込んでいます… ", "Loading… ") + Math.round(p / .9 * 100) + "%" : T("街をならべています…", "Building the town…");
   }).then(u => {
-    window.sanpo = u; $("cover").classList.add("gone"); $("side").hidden = false; $("bar").hidden = $("say").hidden = true; $("back").hidden = false; canvas.focus();
+    clearInterval(quiet); window.fetch = get; console.error = tell; if (state !== "load") return; state = "play";
+    window.sanpo = u; $("cover").classList.add("gone"); $("side").hidden = false; $("bar").hidden = $("say").hidden = true; $("back").textContent = T("ゲームに戻る", "Back to the game"); $("back").hidden = false; canvas.focus(); setTimeout(() => { if ($("cover").className === "paper gone") $("cover").className = "gone off"; }, 600); document.documentElement.classList.remove("first");
     // iPhone has no full screen for pages: no button there. Refused by the browser, or failed in any other way: stay as it is (an uncaught error would open Unity's error box)
     const page = document.documentElement; $("full").hidden = alone || !document.fullscreenEnabled || !page.requestFullscreen;
     $("full").onclick = async () => { try { await (document.fullscreenElement ? document.exitFullscreen() : page.requestFullscreen()); } catch (e) {} canvas.focus(); };
     if (phone) { $("turn").hidden = false; setTimeout(() => $("turn")?.remove(), 12000); }
-    $("help").onclick = () => { $("cover").classList.remove("gone"); $("cover").style.background = "#1d2422e8"; $("back").focus(); };
+    $("help").onclick = () => { $("cover").className = ""; $("cover").style.background = "#1d2422e8"; $("home").hidden = !$("home").textContent; $("back").focus(); };
     $("back").onclick = () => { $("cover").classList.add("gone"); canvas.focus(); };
   }).catch(e => fail(String(e)));
   document.body.append(s);
+}
+/** The first page. Nothing of the game is loaded before the button is pressed. */
+async function first() {
+  if (!gl) return fail(T("このブラウザでは|遊べません|(WebGL 2 が|必要です)。", "This browser cannot run the game (it needs WebGL 2)."), "");
+  if (note.get()) return start();
+  $("go").textContent = T("読み込んではじめる", "Load and play"); $("go").onclick = start; $("go").hidden = false; if (!phone) $("go").focus({ preventScroll: true });
+  const size = files.mb ? T(`約${files.mb}MB`, `about ${files.mb} MB`) : T("ゲームのデータ", "the game");
+  say("say", T(`はじめに${size}を|読み込みます|(Wi-Fiが|おすすめ)。2回目からは、ほとんど|通信しません。`, `The first time, this loads ${size}: Wi‑Fi is recommended. After that it uses almost no data.`));
+  try { const all = await Promise.all([files.dataUrl, files.codeUrl, files.frameworkUrl].map(f => caches.match(full(f)))); if (all.every(Boolean) && !state) say("say", T("前に読み込んだ|データが|残っています。通信は|ほとんど|ありません。", "The game is still kept in this browser: almost nothing has to be loaded.")); } catch (e) {}
 }
 if (phone) {
   $("turn").firstChild.textContent = T("横向きにすると、広く見えます。", "Turn it sideways for a wider view."); $("turn").lastChild.textContent = T("閉じる", "Close"); $("turn").lastChild.onclick = () => $("turn")?.remove();
@@ -128,8 +180,8 @@ if (phone) {
 // back from another app or a call: the sound was stopped by the telephone
 const wake = () => { const c = window.sanpo?.Module?.WEBAudio?.audioContext; if (c && c.state !== "running" && !document.hidden) c.resume().catch(() => {}); };
 document.addEventListener("visibilitychange", wake); for (const e of ["touchend", "click"]) document.addEventListener(e, wake, true);
-canvas.addEventListener("webglcontextlost", () => { $("back").textContent = T("開き直す", "Reload"); $("back").onclick = () => location.reload(); fail(T("画面の表示が止まりました。ページを開き直してください。記録は残っています。", "The picture stopped. Please reload the page; your progress is kept.")); $("back").hidden = false; });
-start();
+canvas.addEventListener("webglcontextlost", () => fail(T("画面の|表示が|止まりました。ページを|開き直してください。記録は|残っています。", "The picture stopped. Please reload the page; your progress is kept."), T("開き直す", "Reload")));
+first();
 </script>
 </body>
 </html>
